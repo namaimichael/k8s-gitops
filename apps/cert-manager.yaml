@@ -1,0 +1,69 @@
+---
+# =============================================================================
+# apps/cert-manager.yaml
+# ArgoCD Application — Cert-Manager + DuckDNS webhook
+# =============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://charts.jetstack.io
+    chart: cert-manager
+    targetRevision: v1.14.5
+    helm:
+      values: |
+        installCRDs: true
+        global:
+          leaderElection:
+            namespace: cert-manager
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+# =============================================================================
+# DuckDNS webhook for DNS-01 challenges
+# =============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager-duckdns-webhook
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://ebrianne.github.io/helm-charts
+    chart: cert-manager-webhook-duckdns
+    targetRevision: 1.3.1
+    helm:
+      values: |
+        groupName: acme.cloudnative-lab.duckdns.org
+        certManager:
+          namespace: cert-manager
+          serviceAccountName: cert-manager
+        secret:
+          existingSecret: true
+          existingSecretName: duckdns-token
+          existingSecretKey: token
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

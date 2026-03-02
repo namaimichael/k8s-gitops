@@ -1,0 +1,35 @@
+---
+# =============================================================================
+# apps/palette.yaml
+# ArgoCD Application — Spectro Cloud Palette Agent
+# =============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: palette-agent
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://charts.spectrocloud.com
+    chart: palette-agent
+    targetRevision: 4.4.0
+    helm:
+      values: |
+        clusterName: cloudnative-lab
+        managementApiEndpoint: api.spectrocloud.com
+        existingSecret:
+          name: palette-agent-secret
+          apiKeyKey: apiKey
+          projectUidKey: projectUid
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: palette-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
